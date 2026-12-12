@@ -25,6 +25,6 @@ snapshots = "process/snapshots"
 
 [build]
 # Nothing to build: the page runs from the committed files. The verifier needs
-# the repository's pnpm tooling and current Chrome (see the root README).
-verify = "node --test tests/*.test.js && (cd ../.. && pnpm install --frozen-lockfile) && node verify.mjs"
+# pnpm and current Chrome (see README).
+verify = "pnpm install --frozen-lockfile && pnpm test && pnpm verify"
 timeout_minutes = 15

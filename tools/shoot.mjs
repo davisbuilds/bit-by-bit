@@ -4,7 +4,7 @@
 // one hinted move, H = play hinted moves to the end, d = start the demo,
 // i = keep the lesson card open, ? = ask for a hint. "map" and "book" shoot those screens.
 import { mkdir } from 'node:fs/promises';
-import { launchBrowser } from '../../../scripts/browser.mjs';
+import { launchBrowser } from '../scripts/browser.mjs';
 const [out, ...targets] = process.argv.slice(2);
 await mkdir(out, { recursive: true });
 const W = +(process.env.W || 1280), H = +(process.env.H || 720);

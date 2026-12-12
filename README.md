@@ -90,15 +90,16 @@ Three ideas carry it:
 ## Reproduce
 
 ```bash
-node --test tests/*.test.js     # 85 tests of the puzzle logic (one runs a listing in python3)
+node --test tests/*.test.js     # 94 tests of the puzzle logic (one runs a listing in python3)
 ```
 
 ```bash
-(cd ../.. && pnpm install --frozen-lockfile) && node verify.mjs
+pnpm install --frozen-lockfile && pnpm verify
 ```
 
-`verify.mjs` needs current Google Chrome (see the root README, or set
-`CHROMIUM_PATH`). It opens the page from disk, plays every level to its
+`verify.mjs` needs current Google Chrome, version
+`scripts/browser-policy.json` names or newer, or an explicit `CHROMIUM_PATH`;
+the bundled Playwright Chromium is never used. It opens the page from disk, plays every level to its
 lesson card with real mouse clicks on the page's own controls, and checks
 hints, undo, losing, the demo, saved progress, and that nothing is drawn off
 the stage at desktop, phone and tablet sizes. `node tools/shoot.mjs out_dir

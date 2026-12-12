@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { launchBrowser } from '../../scripts/browser.mjs';
+import { launchBrowser } from './scripts/browser.mjs';
 
 const output = fileURLToPath(new URL('./output/playwright/', import.meta.url));
 await mkdir(output, { recursive: true });
