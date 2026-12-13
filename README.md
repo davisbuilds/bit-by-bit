@@ -103,7 +103,9 @@ the bundled Playwright Chromium is never used. It opens the page from disk, play
 lesson card with real mouse clicks on the page's own controls, and checks
 hints, undo, losing, the demo, saved progress, and that nothing is drawn off
 the stage at desktop, phone and tablet sizes. `node tools/shoot.mjs out_dir
-"1-3:hh" map` takes development screenshots.
+"1-3:hh" map` takes development screenshots. `node tools/clip.mjs` re-records
+`preview/clip.mp4`, a silent 16-second loop of three levels being played, for
+link cards; it needs ffmpeg with libx264.
 
 ## Process notes and limitations
 
