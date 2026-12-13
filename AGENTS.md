@@ -23,6 +23,7 @@ pnpm install --frozen-lockfile
 pnpm check                           # comment ratchet + logic tests
 pnpm verify                          # play every level in Chrome with real clicks
 node tools/shoot.mjs out_dir "1-3:hh" map   # development screenshots
+node tools/clip.mjs                  # re-record preview/clip.mp4 (needs ffmpeg with libx264)
 ```
 
 ## Implementation guardrails
@@ -36,6 +37,8 @@ node tools/shoot.mjs out_dir "1-3:hh" map   # development screenshots
   and never falls back to bundled Chromium. Raise the minimum, never lower it.
 - Generated screenshots go in the ignored `output/`; committed previews stay in
   `preview/`.
+- `preview/clip.mp4` is a silent 16:10 loop of real play for link cards. Re-record
+  it with `tools/clip.mjs` when a change alters what those levels look like.
 
 ## Testing
 
