@@ -1,9 +1,9 @@
 // shoot.mjs: development screenshots.
-//   node tools/shoot.mjs out_dir "1-3" "1-3:hhh" "map" ...   [W=1280 H=720 THEME=dark]
-// A target is a level id, optionally followed by ':' and a script: h = play
-// one hinted move, H = play hinted moves to the end, d = start the demo,
-// i = keep the lesson card open, ? = ask for a hint. "map" and "book" shoot those screens.
-import { mkdir } from 'node:fs/promises';
+//   node tools/shoot.mjs out_dir "1-3" "1-3:hhh" "map" ...   [W=1280 H=720 THEME=dark FONT=css-stack FONT_FILE=x.ttf]
+// A target is a level id, optionally followed by ':' and a script: h = play one hinted move, H = play
+// hinted moves to the end, d = start the demo, i = keep the lesson card open, ? = ask for a hint. "map" and
+// "book" shoot those screens. FONT replaces the --round font stack; FONT_FILE draws all text in that font file.
+import { mkdir, readFile } from 'node:fs/promises';
 import { launchBrowser } from '../scripts/browser.mjs';
 const [out, ...targets] = process.argv.slice(2);
 await mkdir(out, { recursive: true });
@@ -14,6 +14,9 @@ const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text()); });
 await page.goto(new URL('../index.html?test', import.meta.url).href);
+if (process.env.FONT_FILE) await page.addStyleTag({ content: `@font-face { font-family: "shoot"; font-weight: 100 900; src: url(data:font/ttf;base64,${(await readFile(process.env.FONT_FILE)).toString('base64')}); } :root { --round: "shoot"; }` });
+else if (process.env.FONT) await page.addStyleTag({ content: `:root { --round: ${process.env.FONT}; }` });
+await page.evaluate(() => document.fonts.ready);
 for (const t of targets) {
   const [id, script = ''] = t.split(':');
   if (id === 'map' || id === 'book') await page.evaluate((x) => { if (x === 'book') { const s = BB.app.api.save(); for (const l of BB.levels.slice(0, 20)) s.stars[l.id] = 3; } location.hash = x === 'book' ? '#book' : ''; BB.app.api.route(); }, id);

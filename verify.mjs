@@ -5,12 +5,13 @@
 // level played to its lesson card with real mouse clicks on the page's own
 // controls; pointer drag and keyboard play; hints, undo, losing, the demo
 // player; saved progress across a reload; and layout bounds for every level
-// at desktop, phone and tablet size.
+// at desktop, phone and tablet size, also with a wide font in place of --round.
 import assert from 'node:assert/strict';
 import { mkdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './scripts/browser.mjs';
 
+const WIDE_FONT = '"DejaVu Sans", Verdana, sans-serif';
 const output = fileURLToPath(new URL('./output/playwright/', import.meta.url));
 await mkdir(output, { recursive: true });
 const browser = await launchBrowser({ headless: true });
@@ -213,23 +214,29 @@ try {
   await p.evaluate(() => { location.hash = ''; BB.app.api.route(); });
   assert.match(await p.locator('.progress').innerText(), /33 \/ 33 levels[\s\S]*102 \/ 102/);
 
-  // ── Nothing is drawn off the stage, at desktop and phone size ──────────────
-  for (const [w, h] of [[1280, 720], [390, 780], [820, 1100]]) {
-    await p.setViewportSize({ width: w, height: h });
-    for (const { id } of lessons) {
-      await open(id);
-      for (const moves of [0, 3]) {
-        if (moves) await p.evaluate((k) => { const api = BB.app.api; for (let i = 0; i < k && api.state().status === 'play'; i++) api.act(api.hint().a); api.closeModal(); }, moves);
-        const out = await p.evaluate(() => {
-          const svg = document.querySelector('#stage'), box = svg.getBoundingClientRect(), bad = [];
-          for (const el of svg.querySelectorAll('.tile, .lbl')) { const b = el.getBoundingClientRect(); if (!b.width) continue; if (b.left < box.left - 3 || b.right > box.right + 3 || b.top < box.top - 3 || b.bottom > box.bottom + 3) bad.push(el.getAttribute('aria-label') || el.textContent); }
-          return { bad, wide: document.documentElement.scrollWidth > innerWidth + 1, small: box.height < 200 };
-        });
-        assert.deepEqual(out.bad, [], `${id} at ${w}x${h}, after ${moves} moves: nothing is clipped by the stage`);
-        assert.equal(out.wide, false, `${id} at ${w}x${h}: no sideways scrolling`);
-        assert.equal(out.small, false, `${id} at ${w}x${h}: the stage has room`);
+  // ── Nothing is drawn off the stage, at three sizes, in wide fonts too ──────
+  const wideFont = `:root { --round: ${WIDE_FONT}; }`;
+  for (const font of ['stylesheet', 'wide']) {
+    const tag = font === 'wide' ? await p.addStyleTag({ content: wideFont }) : null;
+    for (const [w, h] of [[1280, 720], [390, 780], [820, 1100]]) {
+      await p.setViewportSize({ width: w, height: h });
+      for (const { id } of lessons) {
+        await open(id);
+        for (const moves of [0, 3]) {
+          if (moves) await p.evaluate((k) => { const api = BB.app.api; for (let i = 0; i < k && api.state().status === 'play'; i++) api.act(api.hint().a); api.closeModal(); }, moves);
+          const out = await p.evaluate(() => {
+            const svg = document.querySelector('#stage'), box = svg.getBoundingClientRect(), bad = [];
+            for (const el of svg.querySelectorAll('.tile, .lbl')) { const b = el.getBoundingClientRect(); if (!b.width) continue; if (b.left < box.left - 3 || b.right > box.right + 3 || b.top < box.top - 3 || b.bottom > box.bottom + 3) bad.push(el.getAttribute('aria-label') || el.textContent); }
+            return { bad, wide: document.documentElement.scrollWidth > innerWidth + 1, small: box.height < 200 };
+          });
+          const where = `${id} at ${w}x${h} in ${font} fonts`;
+          assert.deepEqual(out.bad, [], `${where}, after ${moves} moves: nothing is clipped by the stage`);
+          assert.equal(out.wide, false, `${where}: no sideways scrolling`);
+          assert.equal(out.small, false, `${where}: the stage has room`);
+        }
       }
     }
+    if (tag) await tag.evaluate((el) => el.remove());
   }
   await open('8-3'); await p.evaluate(() => { const api = BB.app.api; for (let i = 0; i < 3; i++) api.act(api.hint().a); });
   await shot(p, '06-phone-tablet');
@@ -237,7 +244,7 @@ try {
 
   assert.deepEqual(requests, [], 'the game makes no network requests');
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`verify: ok (34 levels played to three stars with ${clicks} real clicks; layout checked at 3 sizes). Screenshots in ${output}`);
+  console.log(`verify: ok (34 levels played to three stars with ${clicks} real clicks; layout checked at 3 sizes in 2 font stacks). Screenshots in ${output}`);
 } finally {
   await browser.close();
 }

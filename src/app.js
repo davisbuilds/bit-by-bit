@@ -119,6 +119,7 @@
       pt: (e) => { const m = svg.getScreenCTM().inverse(); return { x: e.clientX * m.a + e.clientY * m.c + m.e, y: e.clientX * m.b + e.clientY * m.d + m.f }; },
     };
     patch(svg, BB.views[s.type](s, c));
+    BB.draw.fit(svg);
     // Heads-up display
     const w = worldOf(lv);
     $('#play').className = 'screen c-' + w.color + (G.demo ? ' demo' : '');

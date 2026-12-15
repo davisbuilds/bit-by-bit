@@ -29,7 +29,14 @@
       o.badge != null && h('g', { class: 'badge ' + (o.badgeCls || ''), style: at(r * 0.82, -r * 0.82) }, h('circle', { r: 12 }), h('text', { y: 4.5, text: o.badge })),
       o.sub != null && h('text', { class: 'sub', y: r + 18, text: o.sub }));
   };
-  D.text = (key, x, y, text, cls, size) => h('text', { key, class: 'mv lbl ' + (cls || ''), style: at(x, y), 'font-size': size || 16, text });
+  D.text = (key, x, y, text, cls, size, fit) => h('text', { key, class: 'mv lbl ' + (cls || ''), style: at(x, y), 'font-size': size || 16, 'data-fit': fit, text });
+  D.fit = (svg) => {
+    for (const el of svg.querySelectorAll('text[data-fit]')) {
+      el.style.removeProperty('font-size');
+      const room = +el.dataset.fit, len = el.getComputedTextLength();
+      if (len > room) el.style.setProperty('font-size', (parseFloat(el.getAttribute('font-size')) * room / len).toFixed(2) + 'px');
+    }
+  };
   // Paths animate between shapes in browsers that support the CSS d property.
   D.path = (key, d, cls, extra) => h('path', { key, class: cls || 'wire', d, style: { d: `path("${d}")` }, ...(extra || {}) });
   D.line = (key, x1, y1, x2, y2, cls, extra) => D.path(key, `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`, cls, extra);
