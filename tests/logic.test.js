@@ -501,3 +501,17 @@ test('4-3 About Face: a reversal that loops forever is not a win', () => {
   BB.act(s, { t: 'ptr', from: ids[0], to: null });
   assert.equal(s.round, 1, 'the real reversal completes the round');
 });
+
+test('a finished puzzle has no hint: BB.hint returns null once a level is won or lost', () => {
+  for (const lv of BB.levels) {
+    const won = BB.init(lv.type, lv.cfg, lv.seed);
+    BB.solve(won);
+    assert.equal(won.status, 'won');
+    assert.equal(BB.hint(won), null, `${lv.id}: no hint after a win`);
+    const lost = BB.init(lv.type, lv.cfg, lv.seed);
+    for (let n = 0; n < 2 && lost.status === 'play'; n++) BB.act(lost, BB.hint(lost).a);
+    lost.status = 'lost';
+    assert.equal(BB.hint(lost), null, `${lv.id}: no hint after a loss`);
+    assert.ok(BB.hint(BB.init(lv.type, lv.cfg, lv.seed)).a, `${lv.id}: a fresh puzzle still has a hint`);
+  }
+});

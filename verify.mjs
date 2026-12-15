@@ -1,11 +1,11 @@
 // verify.mjs: open index.html from disk in headless Chrome and play it.
 //   node verify.mjs            (after pnpm install --frozen-lockfile at the repository root, with current Google Chrome)
 // CHROMIUM_PATH=/path/to/chrome uses another Chromium build, subject to the version guard.
-// Covers: loading with no network and no errors; the map and locking; every
-// level played to its lesson card with real mouse clicks on the page's own
-// controls; pointer drag and keyboard play; hints, undo, losing, the demo
-// player; saved progress across a reload; and layout bounds for every level
-// at desktop, phone and tablet size, also with a wide font in place of --round.
+// Covers: loading with no network and no errors; the map and locking; every level
+// played to its lesson card with real clicks on the page's own controls; pointer
+// drag and keyboard play; hints, undo, losing, the demo player; saved progress
+// across a reload and input before the result card opens; and layout bounds for
+// every level at desktop, phone and tablet size, also with a wide font for --round.
 import assert from 'node:assert/strict';
 import { mkdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -97,6 +97,63 @@ try {
   assert.equal(await page.locator('#book .card.unknown').count(), 31);
   await shot(page, '05-notebook');
   await context.close();
+
+  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const q = await ctx3.newPage();
+  watch(q);
+  await q.goto(url);
+  await q.waitForFunction(() => window.BB && BB.app);
+  const saved = () => q.evaluate(() => BB.app.api.save().stars);
+  const cardPending = async (what) => assert.equal(await q.locator('#modal').isHidden(), true, `${what} lands before the result card opens`);
+
+  await q.getByRole('button', { name: 'Start' }).click();
+  await q.getByRole('button', { name: 'Play' }).click();
+  for (let i = 0; i < 4; i++) await tap(q, `Box ${(await state(q)).target}, closed`);
+  await cardPending('Map');
+  await q.locator('#play [data-home]').click();
+  assert.deepEqual(await saved(), { '1-1': 3 }, 'leaving for the map at once keeps the win');
+  assert.equal(await q.locator('.chip:not(.locked)').count(), 2, 'and unlocks the next level');
+
+  await q.locator('.chip[data-go="1-2"]').click();
+  await q.getByRole('button', { name: 'Play' }).click();
+  for (const i of [3, 0, 6, 1, 5, 2, 4]) await tap(q, `Box ${i}, closed`);
+  await cardPending('R');
+  await q.keyboard.press('r');
+  assert.equal((await saved())['1-2'], 3, 'the win is saved before the card opens');
+  assert.equal((await state(q)).status, 'won', 'R waits for the result card');
+  assert.equal(await q.locator('#again').isDisabled(), true, 'Restart waits for the result card');
+  await q.waitForSelector('#modal .card.win');
+  assert.equal(await q.locator('#modal .bigstars > .on').count(), 3);
+
+  await q.locator('#modal [data-go]').click();
+  await q.locator('#modal [data-home]').click();
+  await q.locator('[data-settings]').click();
+  await q.getByLabel('Unlock every level').check();
+  await q.getByRole('button', { name: 'Done' }).click();
+
+  await q.locator('.chip[data-go="4-2"]').click();
+  await q.getByRole('button', { name: 'Play' }).click();
+  s = await state(q);
+  await tap(q, `Node ${s.nodes[1].v}`); await tap(q, `Node ${s.nodes.find((n) => n.id === s.vars.new).v}`);
+  await cardPending('Z');
+  await q.keyboard.press('z');
+  assert.equal((await state(q)).status, 'lost', 'Z waits for the result card');
+  await q.waitForSelector('#modal .card.fail');
+
+  await q.evaluate(() => BB.app.api.closeModal());
+  await q.locator('#play [data-home]').click();
+  await q.locator('.chip[data-go="8-5"]').click();
+  await q.getByRole('button', { name: 'Play' }).click();
+  await q.evaluate(() => { const api = BB.app.api; while (Object.keys(api.state().pick).length < api.state().best.length - 1) api.act(api.hint().a); });
+  assert.equal(await q.evaluate(() => BB.app.api.probe(BB.app.api.hint().a)), 1);
+  await q.locator('#stage [data-probe="1"]').click();
+  await cardPending('H');
+  await q.keyboard.press('h');
+  assert.deepEqual(errors, [], 'H after the last cable raises no page error');
+  await q.waitForSelector('#modal .card.win');
+  assert.equal(await q.locator('#modal .bigstars > .on').count(), 3, 'H after the win is not counted as a hint');
+  assert.equal((await saved())['8-5'], 3);
+  await ctx3.close();
 
   // ── Everything else, with test mode on: no animation delays, all unlocked ─
   const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 720 } });

@@ -96,7 +96,7 @@
     <div class="row"><button class="btn danger" data-reset>Erase my progress</button><button class="btn primary" data-close>Done</button></div>`, 'settings');
 
   // ── The play screen ────────────────────────────────────────────────────
-  const G = BB.game = { lv: null, s: null, hist: [], ui: {}, hints: 0, hint: null, demo: null, say: null, seed: 0, busy: false };
+  const G = BB.game = { lv: null, s: null, hist: [], ui: {}, hints: 0, hint: null, demo: null, say: null, seed: 0, busy: false, ending: false };
   const P = () => BB.logic[G.s.type];
   const unitOf = () => { const u = P().unit; return typeof u === 'function' ? u(G.s) : u || 'moves'; };
   const canUndo = () => { const u = P().undo; return typeof u === 'function' ? u(G.s) : !!u; };
@@ -136,10 +136,10 @@
     $('#talk').className = 'talk ' + say.who + (say.text ? '' : ' quiet');
     $('#talkface').innerHTML = face(say.who);
     if ($('#say').textContent !== say.text) { $('#say').textContent = say.text; if (!TEST && say.text) { $('#talk').classList.remove('pop'); void $('#talk').offsetWidth; $('#talk').classList.add('pop'); } }
-    $('#undo').disabled = !!G.demo || !canUndo() || !G.hist.length || s.status !== 'play';
+    $('#undo').disabled = !!G.demo || G.ending || !canUndo() || !G.hist.length || s.status !== 'play';
     $('#undo').hidden = !canUndo();
-    $('#hint').disabled = !!G.demo || s.status !== 'play';
-    $('#again').disabled = !!G.demo;
+    $('#hint').disabled = !!G.demo || G.ending || s.status !== 'play';
+    $('#again').disabled = !!G.demo || G.ending;
     $('#sound').innerHTML = icon(save.opts.sound ? 'sound' : 'mute');
     $('#codepane').hidden = !G.demo;
     if (G.demo) {
@@ -154,7 +154,7 @@
     const lv = G.lv;
     G.seed = seed == null ? lv.seed : seed;
     G.s = BB.init(lv.type, lv.cfg, G.seed);
-    G.hist = []; G.ui = {}; G.hints = 0; G.hint = null; G.busy = false;
+    G.hist = []; G.ui = {}; G.hints = 0; G.hint = null; G.busy = false; G.ending = false;
     if (!keepSay) G.say = null;
     clearTimeout(G.timer);
     render();
@@ -176,7 +176,7 @@
   };
 
   const undo = (penalty) => {
-    if (!G.hist.length) return;
+    if (G.ending || !G.hist.length) return;
     const strikes = G.s.strikes + (penalty ? 1 : 0);
     G.s = JSON.parse(G.hist.pop()); G.s.strikes = Math.min(strikes, G.s.maxStrikes - 1);
     G.hint = null; G.ui = {}; G.busy = false;
@@ -186,7 +186,7 @@
   };
 
   const giveHint = () => {
-    const hnt = P().hint(G.s);
+    const hnt = G.ending ? null : BB.hint(G.s);
     if (!hnt) return;
     G.hints++;
     if (hnt.undo) { G.say = { who: 'bit', text: hnt.note }; G.hint = null; if (G.hist.length) { $('#undo').classList.add('pulse'); setTimeout(() => $('#undo').classList.remove('pulse'), 1500); } render(); return; }
@@ -198,15 +198,19 @@
   const PRAISE = ['Nicely done.', 'Solved.', 'That is the one.', 'Clean.', 'Exactly right.'];
   const finish = () => {
     const s = G.s, lv = G.lv;
-    G.busy = true;
+    G.busy = true; G.ending = true;
     const won = s.status === 'won';
+    const n = won ? BB.stars(s, G.hints) : 0, first = won && !save.stars[lv.id];
+    if (won) {
+      save.stars[lv.id] = Math.max(save.stars[lv.id] || 0, n);
+      if (save.best[lv.id] == null || s.ops < save.best[lv.id]) save.best[lv.id] = s.ops;
+      persist();
+    }
+    render();
     G.timer = setTimeout(() => {
+      G.ending = false;
       BB.sfx.play({ t: won ? 'win' : 'lose' });
       if (won) {
-        const n = BB.stars(s, G.hints), first = !save.stars[lv.id];
-        save.stars[lv.id] = Math.max(save.stars[lv.id] || 0, n);
-        if (save.best[lv.id] == null || s.ops < save.best[lv.id]) save.best[lv.id] = s.ops;
-        persist();
         const nxt = BB.levels[lv.index + 1], allDone = main.every((l) => save.stars[l.id]);
         const why = n === 3 ? '' : G.hints && BB.stars(s, 0) > n ? 'Three stars are for solving it without a hint.' : s.strikes ? `Three stars are for a clean run: ${s.strikes} ${s.strikes === 1 ? 'mistake' : 'mistakes'} this time.` : `Three stars at ${s.par} ${unitOf()} or fewer. You used ${s.ops}.`;
         openModal(`
@@ -261,7 +265,7 @@
       render(); return;
     }
     if (d.phase === 'show') {
-      const hnt = P().hint(s);
+      const hnt = BB.hint(s);
       if (!hnt || !hnt.a) { stopDemo(); return; }
       d.next = hnt.a; d.line = hnt.line || null; G.hint = hnt.a; G.say = { who: 'bit', text: hnt.note };
       d.phase = 'do'; render();
@@ -339,7 +343,7 @@
     const el = e.target;
     if ((e.key === 'Enter' || e.key === ' ') && el.closest && el.closest('#stage') && el.onclick) { e.preventDefault(); el.onclick(e); return; }
     if (e.key === 'Escape' && !$('#modal').hidden && !modalKeep) closeModal();
-    if (!$('#play').hidden && $('#modal').hidden && !G.demo && !e.metaKey && !e.ctrlKey && el.tagName !== 'INPUT') {
+    if (!$('#play').hidden && $('#modal').hidden && !G.demo && !G.ending && !e.metaKey && !e.ctrlKey && el.tagName !== 'INPUT') {
       if (e.key === 'z' || e.key === 'u') undo();
       else if (e.key === 'h' || e.key === '?') giveHint();
       else if (e.key === 'r') { begin(G.seed); G.say = { who: 'bit', text: G.lv.goal }; render(); }
@@ -375,7 +379,7 @@
 
   BB.app = {
     // Used by the browser verifier: everything goes through the same paths as a click.
-    api: { open: (id, o) => { location.hash = '#play-' + id; openLevel(id, o); }, act: (a) => dispatch(a), hint: () => P().hint(G.s), state: () => G.s, undo, startDemo, stopDemo, save: () => save, render, closeModal, giveHint, route, probe },
+    api: { open: (id, o) => { location.hash = '#play-' + id; openLevel(id, o); }, act: (a) => dispatch(a), hint: () => BB.hint(G.s), state: () => G.s, undo, startDemo, stopDemo, save: () => save, render, closeModal, giveHint, route, probe },
   };
   applyOpts();
   if (TEST) document.documentElement.classList.add('still');

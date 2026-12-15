@@ -58,6 +58,8 @@ var BB = globalThis.BB || (globalThis.BB = {});
     return r;
   };
 
+  BB.hint = (s) => (s.status === 'play' ? BB.logic[s.type].hint(s) : null);
+
   BB.stars = (s, hints) => {
     if (s.status !== 'won') return 0;
     let st = 3;
