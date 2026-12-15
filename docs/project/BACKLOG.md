@@ -26,24 +26,6 @@ current change.
 
 ### Correctness and verification
 
-#### Save a win before the result-card delay
-
-- **What:** record stars synchronously when a level ends, and make restart, undo
-  and hint ignore input while the result card is pending.
-- **Why or evidence (2026-12-15):** `finish()` in `src/app.js` records stars and
-  saves inside the 750 ms timer that opens the win card (600 ms after a loss).
-  Restart (R or the toolbar button), going back to the map, or opening another
-  level in that window cancels the timer, so the win is never saved and the next
-  level can stay locked. The keyboard handler checks only that the modal is
-  hidden, so Z and H act on the finished puzzle; H right after winning 8-5 threw
-  a page error in headless Chrome. The verifier's `?test` mode zeroes the delay,
-  so it cannot see this.
-- **Next:** make the playing / finishing / card-open states explicit in the
-  shell; disable the toolbar buttons while finishing; have hints return nothing
-  once `status !== 'play'`.
-- **Done when:** a verifier step without `?test` wins, restarts at once, and
-  finds the stars saved with no page errors.
-
 #### Fit two stage labels with wider fonts, then run the verifier in CI
 
 - **What:** keep the 1-5 instruction line ("Tap a tile beside the gap...") and

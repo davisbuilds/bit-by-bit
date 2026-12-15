@@ -82,9 +82,11 @@ Rules every type keeps:
   instances, `Map`s or cycles. Undo is a stack of `JSON.stringify` snapshots,
   "New puzzle" is a new seed, and the tests check the state round-trips
   through JSON.
-- **Callers go through `BB.act`, not the type's `act`.** `BB.act` refuses moves
-  once the puzzle is over, fills in `ok` and `ev`, and ends the game on
-  `maxStrikes` strikes or when `s.ops` reaches `limit`.
+- **Callers go through `BB.act` and `BB.hint`, not the type's own.** `BB.act`
+  refuses moves once the puzzle is over, fills in `ok` and `ev`, and ends the
+  game on `maxStrikes` strikes or when `s.ops` reaches `limit`. `BB.hint`
+  returns `null` once the puzzle is over; a type's `hint` assumes a state still
+  in play and may throw on a finished one.
 - **One policy, four uses.** The hint button shows one `hint` move; "Watch it
   run" plays them all; `BB.solve` follows them in the tests to prove every
   level can earn three stars; the verifier clicks them with a real mouse. A
@@ -131,6 +133,10 @@ Progress lives only in the browser's `localStorage`, under the key
   fields from defaults. There is no schema version beyond the key name.
 - `best` is written but not read, and `seen` is never used. See the Backlog
   entry on versioning the save format before changing this shape.
+- Stars are recorded and saved the moment a level is won, before the result
+  card opens. The card waits 750 ms (600 ms after a loss); in that pause the
+  shell is finishing (`G.ending` in `src/app.js`): undo, restart and hint are
+  disabled and their keys ignored, while going back to the map still works.
 - If storage is unavailable (private browsing), the game plays without saving.
 
 ## Test mode
@@ -139,8 +145,8 @@ Progress lives only in the browser's `localStorage`, under the key
 fast and deterministically: every level is unlocked, sound is off, animations
 and the result-card delay are zero, and the demo player does not wait between
 steps. It does not change puzzle logic. Anything that depends on timing, such
-as input during the result-card delay, is invisible in test mode; check it
-without `?test`.
+as input during the result-card delay, is invisible in test mode; the verifier
+checks that delay in its own pass without `?test`.
 
 `BB.app.api` exposes the shell's own entry points (open a level, act, hint,
 undo, demo, probe, saved state) so tools drive the same paths as a click.
@@ -151,15 +157,14 @@ undo, demo, probe, saved state) so tools drive the same paths as a click.
 | --- | --- | --- |
 | `pnpm check` | The comment ratchet, then `pnpm test`. The repository's gate; CI runs it on every PR and push to `main`. | Node 24, pnpm, `python3` |
 | `pnpm test` | `node --test tests/*.test.js`: the curriculum is well formed; every level is won for three stars by its hint policy on 40 seeds; random play never throws, ends, and leaves state that round-trips through JSON; exhaustive adversary and par proofs; lesson-card listings run under `python3`. | Node 24, `python3` |
-| `pnpm verify` | `verify.mjs` in headless Chrome from `file://`: a fresh visitor's first levels with real clicks (strikes, losing, the demo, progress across a reload, locking); pointer drag, keyboard play and undo on selected levels; every level won with real mouse clicks on the page's own controls; nothing drawn off the stage at 1280x720, 390x780 and 820x1100; no network requests and no page errors. Screenshots go to `output/playwright/`. | Google Chrome at or above `scripts/browser-policy.json`, or `CHROMIUM_PATH` |
+| `pnpm verify` | `verify.mjs` in headless Chrome from `file://`: a fresh visitor's first levels with real clicks (strikes, losing, the demo, progress across a reload, locking); Map, R, Z and H pressed in the pause before the result card, without `?test`; pointer drag, keyboard play and undo on selected levels; every level won with real mouse clicks on the page's own controls; nothing drawn off the stage at 1280x720, 390x780 and 820x1100; no network requests and no page errors. Screenshots go to `output/playwright/`. | Google Chrome at or above `scripts/browser-policy.json`, or `CHROMIUM_PATH` |
 | `python3 scripts/check_comments.py` | The comment ratchet against `.comment-baseline.json`. | `python3` |
 | `node tools/shoot.mjs out_dir "1-3:hh" map` | Development screenshots of chosen levels and screens (script letters are listed at the top of the file). Not a check. | Chrome, as for verify |
 | `node tools/clip.mjs` | Re-records `preview/clip.mp4`. Not a check. | Chrome, ffmpeg with libx264 |
 
 `pnpm verify` is not in CI yet; see the Backlog for why. What none of these
-cover today is also in the Backlog: input during the result-card delay,
-real-click play
-at phone and tablet size, other browsers, sound, and play at human speed.
+cover today is also in the Backlog: real-click play at phone and tablet size,
+other browsers, sound, and play at human speed.
 
 `scripts/browser.mjs` launches the system Chrome and refuses anything older
 than the minimum in `scripts/browser-policy.json`; it never falls back to
