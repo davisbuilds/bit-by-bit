@@ -163,7 +163,9 @@ undo, demo, probe, saved state) so tools drive the same paths as a click.
 | `node tools/shoot.mjs out_dir "1-3:hh" map` | Development screenshots of chosen levels and screens (script letters are listed at the top of the file). `FONT` replaces the `--round` stack and `FONT_FILE` draws all text from a font file, to see the layout in a fallback font the machine lacks. Not a check. | Chrome, as for verify |
 | `node tools/clip.mjs` | Re-records `preview/clip.mp4`. Not a check. | Chrome, ffmpeg with libx264 |
 
-`pnpm verify` is not in CI yet; see the Backlog for why. What none of these
+CI runs `pnpm check` and, in a second job, `pnpm verify` with the hosted
+runner's preinstalled Google Chrome, which the version guard below checks like
+any other. What none of these
 cover today is also in the Backlog: input during the result-card delay,
 real-click play
 at phone and tablet size, other browsers, sound, and play at human speed.
