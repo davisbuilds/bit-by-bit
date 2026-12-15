@@ -54,7 +54,8 @@ node tools/clip.mjs                  # re-record preview/clip.mp4 (needs ffmpeg 
 
 - `pnpm check` is the gate: the comment ratchet, then `pnpm test`, the
   puzzle-logic tests (some run lesson-card listings under `python3`). Run it
-  before pushing.
+  before pushing; CI (`.github/workflows/ci.yml`) runs the same command on
+  every PR and on pushes to `main`.
 - `pnpm verify` needs current Google Chrome or `CHROMIUM_PATH`. Run it for any
   change to HTML, CSS or interaction code, and say so when it was not run.
 - `?test` mode zeroes delays, so timing-dependent behavior needs a check

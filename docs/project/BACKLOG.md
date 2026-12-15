@@ -44,15 +44,34 @@ current change.
 - **Done when:** a verifier step without `?test` wins, restarts at once, and
   finds the stars saved with no page errors.
 
-#### Run the checks in CI
+#### Fit two stage labels with wider fonts, then run the verifier in CI
 
-- **What:** a GitHub Actions workflow that runs `pnpm check` on every push and
-  PR, and optionally `pnpm verify` with current Chrome.
-- **Why or evidence (2026-12-15):** the repository has no workflows, so the logic
-  tests and the real-click verifier run only when someone remembers to run them
-  locally.
-- **Decision needed:** whether the browser verifier runs in CI (it needs Chrome
-  at or above the floor in `scripts/browser-policy.json`) or stays local.
+- **What:** keep the 1-5 instruction line ("Tap a tile beside the gap...") and
+  the 3-3 label "hands over the top of OUT" inside the stage when the system
+  font is wider than the ones the stylesheet names; then add a `pnpm verify`
+  job to `.github/workflows/ci.yml`.
+- **Why or evidence (2026-12-15):** CI runs only `pnpm check`. A trial
+  `pnpm verify` job on hosted `ubuntu-24.04` (Chrome 158.0.8127.88, which meets
+  the browser floor) finished in about a minute and won all 34 levels with 465
+  real clicks, but the layout check failed: at 820x1100 both labels extend past
+  the stage, before and after three moves. None of the fonts in `--round` is
+  installed there, so text falls back to DejaVu Sans, which is wider than the
+  macOS fonts the layout was tuned on. Linux desktops without those fonts
+  would see the same overflow. Locally on macOS with Chrome 159 the verifier
+  passes.
+- **Next:** shrink or wrap those two labels (or size them from measured text
+  width), confirm `pnpm verify` passes in a trial CI job, then add the job.
+
+#### Keep CI pins current and audited
+
+- **What:** add Dependabot for GitHub Actions (and the one npm devDependency)
+  with a cooldown that suits pnpm 11's minimum release age, and a workflow that
+  audits `.github/workflows/` with zizmor.
+- **Why or evidence (2026-12-15):** the CI workflow pins actions to full commit
+  SHAs and Node to an exact patch release. Nothing updates those pins, and the
+  workflow was audited with zizmor by hand only.
+- **Decision needed:** whether the maintainer wants dependency automation in
+  this repository.
 
 #### Play every level with real clicks at phone and tablet size
 
