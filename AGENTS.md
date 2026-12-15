@@ -57,7 +57,8 @@ node tools/clip.mjs                  # re-record preview/clip.mp4 (needs ffmpeg 
   before pushing; CI (`.github/workflows/ci.yml`) runs the same command on
   every PR and on pushes to `main`.
 - `pnpm verify` needs current Google Chrome or `CHROMIUM_PATH`. Run it for any
-  change to HTML, CSS or interaction code, and say so when it was not run.
+  change to HTML, CSS or interaction code, and say so when it was not run. CI
+  runs it too, in a separate job, with the runner's preinstalled Chrome.
 - `?test` mode zeroes delays, so timing-dependent behavior needs a check
   without it.
 - A lesson-card listing that claims a result or a growth rate gets a test that

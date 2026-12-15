@@ -76,7 +76,7 @@
     out.push(D.text('wl', wx, wy - 62, play ? 'at the window' : 'everyone served', 'dimt', 14));
     if (play) out.push(D.node('cust' + s.nextServe, wx, wy - 18, { r: 28, text: name(s.nextServe), cls: 'sel', label: `Customer waiting for order ${name(s.nextServe)}` }));
     out.push(D.btn('serve', wx, wy + 44, 'Serve', () => c.act({ t: 'serve' }), { w: 108, cls: (c.hot((a) => a.t === 'serve') ? 'hot go ' : 'go ') + (play && s.OUT.length ? '' : 'off') }));
-    out.push(D.text('sv', wx, wy + 84, 'hands over the top of OUT', 'dimt', 12));
+    out.push(D.text('sv', wx, wy + 84, 'hands over the top of OUT', 'dimt', 12, Math.round(2 * (W - wx) - 8)));
     const rest = s.script.slice(s.cur + 1), shown = rest.slice(0, P ? 8 : 12);
     out.push(D.text('up', 20, H * 0.08, 'coming up:', 'dimt left', 14));
     shown.forEach((ch, i) => out.push(h('g', { key: 'ev' + (s.cur + 1 + i), class: 'mv', style: D.at(118 + i * 30, H * 0.08 - 5) }, ch === 'i' ? h('rect', { class: 'fill-acc', x: -10, y: -7, width: 20, height: 14, rx: 3 }) : h('circle', { class: 'fill-mus', r: 9 }))));

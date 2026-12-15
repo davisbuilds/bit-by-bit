@@ -56,6 +56,13 @@ which of its own controls performs a given move (`BB.app.api.probe`).
 `src/dom.js` keeps elements with the same key between renders, so a tile that
 changes place slides there under a CSS transition instead of being redrawn.
 
+Stage text is drawn in whatever font the system finds first in `--round`
+(`src/style.css`), and on systems without any of the named fonts, such as many
+Linux desktops, that is a wider fallback like DejaVu Sans. A long label passes a
+width to `D.text`; after each render `D.fit` (`src/draw.js`) measures it and
+shrinks its font size only if it would overflow that width, so the layout tuned
+on macOS is unchanged there.
+
 ## The puzzle contract
 
 Each puzzle type is an object on `BB.logic` (`src/logic/*.js`):
@@ -157,14 +164,15 @@ undo, demo, probe, saved state) so tools drive the same paths as a click.
 | --- | --- | --- |
 | `pnpm check` | The comment ratchet, then `pnpm test`. The repository's gate; CI runs it on every PR and push to `main`. | Node 24, pnpm, `python3` |
 | `pnpm test` | `node --test tests/*.test.js`: the curriculum is well formed; every level is won for three stars by its hint policy on 40 seeds; random play never throws, ends, and leaves state that round-trips through JSON; exhaustive adversary and par proofs; lesson-card listings run under `python3`; `tests/rules.test.js` asserts every puzzle type's win and illegal-move rules against independent reference checks. | Node 24, `python3` |
-| `pnpm verify` | `verify.mjs` in headless Chrome from `file://`: a fresh visitor's first levels with real clicks (strikes, losing, the demo, progress across a reload, locking); Map, R, Z and H pressed in the pause before the result card, without `?test`; pointer drag, keyboard play and undo on selected levels; every level won with real mouse clicks on the page's own controls; nothing drawn off the stage at 1280x720, 390x780 and 820x1100; no network requests and no page errors. Screenshots go to `output/playwright/`. | Google Chrome at or above `scripts/browser-policy.json`, or `CHROMIUM_PATH` |
+| `pnpm verify` | `verify.mjs` in headless Chrome from `file://`: a fresh visitor's first levels with real clicks (strikes, losing, the demo, progress across a reload, locking); Map, R, Z and H pressed in the pause before the result card, without `?test`; pointer drag, keyboard play and undo on selected levels; every level won with real mouse clicks on the page's own controls; nothing drawn off the stage at 1280x720, 390x780 and 820x1100, in the stylesheet's fonts and again with `--round` replaced by a wide stack (DejaVu Sans, else Verdana); no network requests and no page errors. Screenshots go to `output/playwright/`. | Google Chrome at or above `scripts/browser-policy.json`, or `CHROMIUM_PATH` |
 | `python3 scripts/check_comments.py` | The comment ratchet against `.comment-baseline.json`. | `python3` |
-| `node tools/shoot.mjs out_dir "1-3:hh" map` | Development screenshots of chosen levels and screens (script letters are listed at the top of the file). Not a check. | Chrome, as for verify |
+| `node tools/shoot.mjs out_dir "1-3:hh" map` | Development screenshots of chosen levels and screens (script letters are listed at the top of the file). `FONT` replaces the `--round` stack and `FONT_FILE` draws all text from a font file, to see the layout in a fallback font the machine lacks. Not a check. | Chrome, as for verify |
 | `node tools/clip.mjs` | Re-records `preview/clip.mp4`. Not a check. | Chrome, ffmpeg with libx264 |
 
-`pnpm verify` is not in CI yet; see the Backlog for why. What none of these
-cover today is also in the Backlog: real-click play at phone and tablet size,
-other browsers, sound, and play at human speed.
+CI runs `pnpm check` and, in a second job, `pnpm verify` with the hosted
+runner's preinstalled Google Chrome, which the version guard below checks like
+any other. What none of these cover today is also in the Backlog: real-click
+play at phone and tablet size, other browsers, sound, and play at human speed.
 
 `scripts/browser.mjs` launches the system Chrome and refuses anything older
 than the minimum in `scripts/browser-policy.json`; it never falls back to

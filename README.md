@@ -88,7 +88,7 @@ pnpm verify     # plays every level in Chrome with real clicks
 the bundled Playwright Chromium is never used. It opens the page from disk, plays every level to its
 lesson card with real mouse clicks on the page's own controls, and checks
 hints, undo, losing, the demo, saved progress, and that nothing is drawn off
-the stage at desktop, phone and tablet sizes. `node tools/shoot.mjs out_dir
+the stage at desktop, phone and tablet sizes, also in a wider fallback font. `node tools/shoot.mjs out_dir
 "1-3:hh" map` takes development screenshots. `node tools/clip.mjs` re-records
 `preview/clip.mp4`, a silent 16-second loop of three levels being played, for
 link cards; it needs ffmpeg with libx264. The

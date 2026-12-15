@@ -85,7 +85,7 @@
       out.push(D.text('cap', f.pos[g].x, f.pos[g].y - f.s * 1.75, 'new', 'dimt', 14));
       out.push(D.tile('v' + s.x, f.pos[g].x, f.pos[g].y - f.s * 1.2, { w: f.s, text: s.x, cls: 'sel', on: s.status === 'play' ? () => c.act({ t: 'place' }) : null, label: `New value ${s.x}: place it in the gap` }));
     }
-    out.push(D.text('note', W / 2, H - 22, 'Tap a tile beside the gap to slide it over. Tap the gap to drop the new value in.', 'dimt', c.portrait ? 12.5 : 15));
+    out.push(D.text('note', W / 2, H - 22, 'Tap a tile beside the gap to slide it over. Tap the gap to drop the new value in.', 'dimt', c.portrait ? 12.5 : 15, W - 32));
     return out;
   };
 })();
