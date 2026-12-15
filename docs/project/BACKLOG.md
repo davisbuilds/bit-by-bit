@@ -130,14 +130,3 @@ current change.
 - **Why or evidence (2026-12-15):** none of these is covered; big-O is taught by
   feel and one table.
 - **Revisit when:** choosing what the next world should be.
-
-### Repository
-
-#### Apply the recorded merge profile to GitHub
-
-- **What:** set the repository to the merge-and-rebase profile recorded in
-  `AGENTS.md`: squash off, delete branches on merge.
-- **Why or evidence (2026-12-15):** the live settings allow merge, rebase and
-  squash, and keep branches after merge
-  (`gh api repos/davisbuilds/bit-by-bit --jq '{allow_merge_commit,allow_rebase_merge,allow_squash_merge,delete_branch_on_merge}'`).
-- **Decision needed:** the maintainer applies or declines the settings change.
