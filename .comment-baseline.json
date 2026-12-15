@@ -2,7 +2,6 @@
   "version": 1,
   "exclude": [],
   "files": {
-    "run.toml": 5,
     "src/app.js": 17,
     "src/audio.js": 2,
     "src/core.js": 10,

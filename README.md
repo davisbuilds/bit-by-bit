@@ -19,10 +19,8 @@ More views: [the map](preview/map.webp) · [a lesson card](preview/detail-lesson
 | | |
 | :--- | :--- |
 | **Play it** | open [`index.html`](index.html): no install, no server, no network, about 245 KiB |
-| **Model** | Claude Fable 5.2, medium reasoning (Claude Code, cloud session) |
-| **Brief** | [`brief.md`](brief.md): one human turn during the run, and six after delivery about metadata, collection tooling and review |
-| **Wall clock** | about 60 working minutes, in two sittings |
-| **Process** | [`process/PROGRESS.md`](process/PROGRESS.md), [snapshots](process/snapshots/) |
+| **How it works** | [`docs/system/ARCHITECTURE.md`](docs/system/ARCHITECTURE.md) |
+| **What's next** | [`docs/project/BACKLOG.md`](docs/project/BACKLOG.md) |
 
 ## Play
 
@@ -70,34 +68,22 @@ No build and no dependencies: classic scripts and one stylesheet, about
 | [`src/app.js`](src/app.js) | map, play screen, cards, hints, the demo player, notebook, saved progress |
 | [`src/audio.js`](src/audio.js) | synthesized sounds; pitch follows value, so a sorted row is a rising scale |
 
-Three ideas carry it:
-
-- **One policy, four uses.** Each puzzle's `hint(state)` returns the next
-  move of the textbook algorithm with a sentence of explanation and a line
-  number in the code shown on the lesson card. The hint button shows one
-  move; "Watch it run" plays them all; the tests follow them to prove every
-  level can earn three stars; the browser verifier clicks them.
-- **Murphy is computed, not scripted.** The search levels keep only the set
-  of places the target could still be, and answer each peek to keep that set
-  as large as possible while inventing values that stay consistent. The
-  scale counts the orderings still compatible with every result so far and
-  gives whichever answer leaves more. So "you cannot beat four peeks" and
-  "five crates need seven weighings" are things the tests check exhaustively
-  rather than things the text asserts.
-- **State is plain JSON.** Undo is a stack of snapshots, a fresh puzzle is a
-  new seed, and the page and Node run the same files.
+Every puzzle is a pure state machine (`init`, `act`, `hint`) over plain JSON,
+and the same hint policy drives the hint button, "Watch it run", the tests and
+the browser verifier. Murphy is computed rather than scripted, so claims such
+as "you cannot beat four peeks" are checked exhaustively by the tests. The
+details and invariants are in
+[`docs/system/ARCHITECTURE.md`](docs/system/ARCHITECTURE.md).
 
 ## Reproduce
 
 ```bash
-node --test tests/*.test.js     # 94 tests of the puzzle logic (one runs a listing in python3)
+pnpm install --frozen-lockfile
+pnpm check      # comment ratchet, then the puzzle-logic tests (one runs listings in python3)
+pnpm verify     # plays every level in Chrome with real clicks
 ```
 
-```bash
-pnpm install --frozen-lockfile && pnpm verify
-```
-
-`verify.mjs` needs current Google Chrome, version
+`pnpm verify` needs current Google Chrome, version
 `scripts/browser-policy.json` names or newer, or an explicit `CHROMIUM_PATH`;
 the bundled Playwright Chromium is never used. It opens the page from disk, plays every level to its
 lesson card with real mouse clicks on the page's own controls, and checks
@@ -105,83 +91,16 @@ hints, undo, losing, the demo, saved progress, and that nothing is drawn off
 the stage at desktop, phone and tablet sizes. `node tools/shoot.mjs out_dir
 "1-3:hh" map` takes development screenshots. `node tools/clip.mjs` re-records
 `preview/clip.mp4`, a silent 16-second loop of three levels being played, for
-link cards; it needs ffmpeg with libx264.
+link cards; it needs ffmpeg with libx264. The
+[verification map](docs/system/ARCHITECTURE.md#verification-map) says what
+each command covers, and known gaps are in the
+[Backlog](docs/project/BACKLOG.md).
 
-## Process notes and limitations
+## Origin
 
-The agent's own account; the full log is in
-[`process/PROGRESS.md`](process/PROGRESS.md).
-
-**Checked.** Every level is solvable for three stars by its own hint policy
-on 40 seeds each, and survives random play. No sequence of three peeks finds
-the number among fifteen boxes (all 2,730 tried), and every value Murphy
-reveals stays consistent. A search over every weighing strategy confirms
-seven weighings sort five crates and six cannot. The pars for selection
-sort and for tree rotations are true minimums, by breadth-first search. In
-Chrome 156 all 34 levels were won with real clicks, 465 in total. That
-verifier found two controls that swallowed taps and one element drawn off
-screen on phones, all fixed.
-
-**Not checked.**
-
-- Nobody has played it at human speed. Pacing, difficulty, and whether the
-  explanations work for a real learner are the agent's guess. The lesson
-  texts were written once.
-- The sound was never heard: the run had no audio output.
-- Only Chrome was run. Moving lines animate through the CSS `d` property;
-  in a browser without it they jump while the tiles slide.
-- The real-click playthrough runs at 1280 x 720. At phone and tablet size
-  only layout bounds are checked. Rows of fifteen tiles are small on a
-  narrow phone.
-
-**Weaker spots.** A few levels are drills more than puzzles: the heap,
-traversal and bracket levels ask you to apply a rule you have just been
-told. Graph levels other than the two searches and the spanning tree use one
-fixed graph each. Big-O is taught by feel and by one table, without any
-formal definition. There is no level on tries, union-find, balanced-tree
-insertion or backtracking.
-
-## Corrections after delivery
-
-Made in a later session, not by the run's agent. Automated reviews found
-lesson-card listings that didn't do what their cards claimed, one hint
-that led to a strike, and one win check that accepted a broken list. After the third such review, every listing was audited
-by hand, which found three more.
-
-- **Merge sort** removed items with `pop(0)`, which shifts the whole Python
-  list each time, so it ran in quadratic time under its O(n log n) label. It
-  now merges by index.
-- **Breadth-first search** had the same `pop(0)` on its queue, quadratic on a
-  wide graph; it now uses a deque. It also never returned `dist`.
-- **Dijkstra** rescanned a vertex's roads for every stale heap entry, up to
-  V·E scans; it now skips stale entries. It also never returned `dist`.
-- **The best path** read `best[r - 1]` and `best[r][c - 1]` on the first row
-  and column, where Python's negative indices wrap to the far edge, and it
-  relied on two undefined names. It now spells out both loops and treats a
-  missing neighbour as 0. The demo highlights the new line that fills a
-  square.
-- **Quicksort** (found in the audit) dropped repeated values: `[2, 2, 1]`
-  came back as `[1, 2]`. It now keeps everything equal to the pivot.
-- **Bracket matching** (audit) returned False for any text with a
-  non-bracket character, despite being introduced as what code editors do.
-  It now skips them and defines its bracket pairs.
-- **Depth-first search** (audit) tested `if u:`, so a vertex numbered 0
-  counted as no vertex. It now tests `is not None`.
-- **About Face (4-3)**: a "reversal" that left the first two nodes pointing
-  at each other read back the right values and won with three stars,
-  though the list never reached null. Every rewire level now requires the
-  list to end at null.
-- **Make Room (1-5)**: after sliding the gap past the right spot, the hint
-  said to drop the value in, which costs a strike; following it repeatedly
-  lost the level. The hint now says to slide the smaller tile back left.
-
-`tests/logic.test.js` runs each of these listings under python3, supplying
-only the helpers the card leaves abstract: random inputs against Python's
-own results, plus a 400,000-item merge and a 400,000-leaf star timed against
-linear bounds, and a count of Dijkstra's road scans on a graph built to
-produce stale entries. A test builds that looping reversal from legal moves and requires it not to win. Another overshoots the Make Room gap by every
-amount on 40 seeds and requires the hints alone to win without a strike.
-Each test failed on the old code; for BFS and Dijkstra that was checked
-with only the missing `return` added. Listings that call abstract helpers
-(`neighbours`, `roads`, `connected`) are correct only if those helpers are,
-and other levels' hints were not audited for off-path states.
+Bit by Bit began as a one-shot run: Claude Fable 5.2 (medium reasoning, in a
+Claude Code cloud session) built the game from a single open-ended prompt in
+about 60 working minutes. That run, with its brief, build log, snapshots and
+the review corrections made after delivery, is preserved unchanged in the
+[oneshots collection](https://github.com/davisbuilds/oneshots/tree/main/runs/bit-by-bit).
+This repository is where the game is developed from here on.
