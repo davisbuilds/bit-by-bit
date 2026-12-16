@@ -169,6 +169,20 @@ undo, demo, probe, saved state) so tools drive the same paths as a click.
 | `node tools/shoot.mjs out_dir "1-3:hh" map` | Development screenshots of chosen levels and screens (script letters are listed at the top of the file). `FONT` replaces the `--round` stack and `FONT_FILE` draws all text from a font file, to see the layout in a fallback font the machine lacks. Not a check. | Chrome, as for verify |
 | `node tools/clip.mjs` | Re-records `preview/clip.mp4`. Not a check. | Chrome, ffmpeg with libx264 |
 
+### Reach and forgiving-input checks
+
+`pnpm verify` checks these in its `?test` pass, after every level is won:
+
+| Behavior | Interaction | Expected outcome | Source |
+| --- | --- | --- | --- |
+| Shell controls are big enough to tap | At 390x780: the map, settings, the notebook with a card open, a lesson card, the play bar, a result card, and the demo bar of every level | Every visible button, settings row and select, and notebook card header is at least 44 px each way and inside the viewport | phone rules in `src/style.css` |
+| The 1-4 marker has a finger-sized grip | At 390x780, press beside the marker, off the track, and drag right | The guess moves; the marker's role="slider" box is at least 44 px | the `hit` rect in `V.zoom`, `src/views/search.js` |
+| Shortcuts ignore case | On 2-2, press `Z`, `H` and `R` as capitals | Undo, hint and restart work as with lower case | the `keydown` handler in `src/app.js` |
+| Level links ignore case | Open `#play-2-b`, `#PLAY-1-1`, `#/Play-9-3` | The level opens and the address is rewritten to `#play-<id>` | `route` in `src/app.js` |
+
+Puzzle pieces on the stage are not held to 44 px; at phone size most levels
+draw them smaller. The Backlog entry on phone-size play has the measurements.
+
 CI runs `pnpm check` and, in a second job, `pnpm verify` with the hosted
 runner's preinstalled Google Chrome, which the version guard below checks like
 any other. What none of these cover today is also in the Backlog: real-click

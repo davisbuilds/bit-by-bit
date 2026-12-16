@@ -59,7 +59,7 @@
       const gx = toX(ui.g);
       out.push(h('g', { key: 'knob', class: 'mv grab', style: D.at(gx, y), onpointerdown: drag, tabindex: 0, role: 'slider', 'aria-label': 'Your guess', 'aria-valuenow': ui.g, 'aria-valuemin': s.lo, 'aria-valuemax': s.hi,
         onkeydown: (e) => { const step = e.shiftKey ? 1 : Math.max(1, Math.round(span / 50)); if (e.key === 'ArrowLeft') nudge(-step)(); else if (e.key === 'ArrowRight') nudge(step)(); else if (e.key === 'Home' || e.key === 'm') { ui.g = mid; c.redraw(); } else if (e.key === 'Enter') c.act({ t: 'guess', g: ui.g }); } },
-        h('rect', { class: 'fill-ink', x: -11, y: -27, width: 28, height: 60, rx: 9 }), h('rect', { class: 'fill-acc', x: -14, y: -31, width: 28, height: 60, rx: 9 })));
+        h('rect', { class: 'hit', x: -36, y: -44, width: 72, height: 88 }), h('rect', { class: 'fill-ink', x: -11, y: -27, width: 28, height: 60, rx: 9 }), h('rect', { class: 'fill-acc', x: -14, y: -31, width: 28, height: 60, rx: 9 })));
       const by = H * 0.76, small = c.portrait;
       out.push(D.tile('val', W / 2, by, { w: small ? 150 : 190, h: 54, text: fmt(ui.g), font: 26, cls: c.hint ? 'hot' : '' }));
       out.push(D.btn('m1', W / 2 - (small ? 118 : 150), by, '−1', nudge(-1), { w: 58 }), D.btn('p1', W / 2 + (small ? 118 : 150), by, '+1', nudge(1), { w: 58 }));

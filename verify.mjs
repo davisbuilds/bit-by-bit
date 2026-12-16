@@ -299,6 +299,23 @@ try {
   assert.equal((await st()).status, 'won');
   await p.evaluate(() => BB.app.api.closeModal());
 
+  await open('2-2');
+  s = await st();
+  await tap(p, `${s.arr[0]}, position 1`); await tap(p, `${s.arr[3]}, position 4`);
+  await p.keyboard.press('Z');
+  assert.deepEqual([(await st()).arr, (await st()).ops], [s.arr, 0], 'Z with caps lock or shift still undoes');
+  await p.keyboard.press('H');
+  assert.ok(await p.evaluate(() => BB.game.hint), 'H with caps lock or shift still asks for a hint');
+  await tap(p, `${s.arr[0]}, position 1`); await tap(p, `${s.arr[3]}, position 4`);
+  await p.keyboard.press('R');
+  assert.equal((await st()).ops, 0, 'R with caps lock or shift still restarts');
+  for (const [typed, id] of [['#play-2-b', '2-B'], ['#PLAY-1-1', '1-1'], ['#/Play-9-3', '9-3']]) {
+    await p.evaluate((h) => { location.hash = h; }, typed);
+    await p.waitForFunction((id) => BB.game.lv && BB.game.lv.id === id && location.hash === '#play-' + id, id, { timeout: 2000 }).catch(() => {});
+    assert.deepEqual(await p.evaluate(() => [BB.game.lv && BB.game.lv.id, location.hash]), [id, '#play-' + id], `the link ${JSON.stringify(typed)} opens ${id} and settles on its canonical address`);
+    await p.evaluate(() => BB.app.api.closeModal());
+  }
+
   // 9-1: tap a peg to lift, tap another to drop; an illegal drop is refused.
   await open('9-1');
   await tap(p, 'Left peg', false); await tap(p, 'Right peg', false);
@@ -362,6 +379,41 @@ try {
     }
     if (tag) await tag.evaluate((el) => el.remove());
   }
+  await p.setViewportSize({ width: 390, height: 780 });
+  const unreachable = (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length && !el.closest('[hidden]')).map((el) => {
+    const b = el.getBoundingClientRect(), name = el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30);
+    return Math.min(b.width, b.height) < 44 ? `${name}: ${Math.floor(Math.min(b.width, b.height))} px` : b.left < 0 || b.right > innerWidth ? `${name}: off screen` : null;
+  }).filter(Boolean), sel);
+  const reach = async (where, sel) => assert.deepEqual(await unreachable(sel), [], `at 390x780, ${where}: every control is on screen and at least 44 px each way`);
+  await p.evaluate(() => { location.hash = ''; BB.app.api.route(); });
+  await reach('the map', '#map button');
+  await p.locator('[data-settings]').click();
+  await reach('settings', '#modal button, #modal label.opt, #modal select');
+  await p.getByRole('button', { name: 'Done' }).click();
+  await p.locator('[data-book]').click();
+  await p.locator('#book details.card').first().evaluate((d) => { d.open = true; });
+  await reach('the notebook', '#book button, #book summary');
+  await p.evaluate(() => BB.app.api.open('1-4'));
+  await reach('the lesson card', '#modal button');
+  await p.evaluate(() => BB.app.api.closeModal());
+  await reach('the play screen', '#play .bar button, #stage [role="slider"]');
+  const knob = await p.locator('#stage [role="slider"] .fill-acc').boundingBox(), g0 = await p.evaluate(() => BB.game.ui.g);
+  const nearX = knob.x + knob.width / 2 + knob.width * 0.6, nearY = knob.y + knob.height / 2 - knob.width * 0.6;
+  await p.mouse.move(nearX, nearY);
+  await p.mouse.down(); await p.mouse.move(nearX + 60, nearY, { steps: 4 }); await p.mouse.up();
+  assert.ok(await p.evaluate(() => BB.game.ui.g) > g0, 'at 390x780, a press beside the 1-4 marker, off the track, still drags it');
+  for (const { id } of lessons) {
+    await open(id);
+    await p.evaluate(() => BB.app.api.startDemo());
+    await reach(`the demo of ${id}`, '#demobar button, #play .bar button');
+    await p.evaluate(() => BB.app.api.stopDemo());
+  }
+  await open('1-4');
+  await p.evaluate(() => { const api = BB.app.api; while (api.state().status === 'play') api.act(api.hint().a); });
+  await p.waitForSelector('#modal .card.win');
+  await reach('the result card', '#modal button');
+  await p.evaluate(() => BB.app.api.closeModal());
+
   await open('8-3'); await p.evaluate(() => { const api = BB.app.api; for (let i = 0; i < 3; i++) api.act(api.hint().a); });
   await shot(p, '06-phone-tablet');
   await ctx2.close();

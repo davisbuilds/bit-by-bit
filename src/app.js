@@ -312,7 +312,13 @@
   // ── Wiring ─────────────────────────────────────────────────────────────
   const route = (to) => {
     const hsh = (typeof to === 'string' ? to : location.hash).replace(/^#\/?/, '');
-    if (hsh.startsWith('play-')) { const id = hsh.slice(5); if (!G.lv || G.lv.id !== id || $('#play').hidden) openLevel(id); return; }
+    const asked = /^play-(.+)$/i.exec(hsh);
+    if (asked) {
+      const lv = BB.levels.find((l) => l.id.toLowerCase() === asked[1].toLowerCase()), id = lv ? lv.id : asked[1];
+      if (lv && location.hash !== '#play-' + id) try { history.replaceState(null, '', '#play-' + id); } catch (e) { }
+      if (!G.lv || G.lv.id !== id || $('#play').hidden) openLevel(id);
+      return;
+    }
     stopDemo(true); clearTimeout(G.timer);
     G.lv = null; G.s = null;
     if (hsh === 'book') { renderBook(); show('book'); } else { renderMap(); show('map'); }
@@ -358,9 +364,10 @@
     if ((e.key === 'Enter' || e.key === ' ') && el.closest && el.closest('#stage') && el.onclick) { e.preventDefault(); acted = null; el.onclick(e); confirmTap(el); return; }
     if (e.key === 'Escape' && !$('#modal').hidden && !modalKeep) closeModal();
     if (!$('#play').hidden && $('#modal').hidden && !G.demo && !G.ending && !e.metaKey && !e.ctrlKey && el.tagName !== 'INPUT') {
-      if (e.key === 'z' || e.key === 'u') undo();
-      else if (e.key === 'h' || e.key === '?') giveHint();
-      else if (e.key === 'r') { begin(G.seed); G.say = { who: 'bit', text: G.lv.goal }; render(); }
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (key === 'z' || key === 'u') undo();
+      else if (key === 'h' || key === '?') giveHint();
+      else if (key === 'r') { begin(G.seed); G.say = { who: 'bit', text: G.lv.goal }; render(); }
     }
   });
   window.addEventListener('hashchange', () => route());
