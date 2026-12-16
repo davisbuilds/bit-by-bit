@@ -174,6 +174,19 @@ runner's preinstalled Google Chrome, which the version guard below checks like
 any other. What none of these cover today is also in the Backlog: real-click
 play at phone and tablet size, other browsers, sound, and play at human speed.
 
+### Progress checks
+
+`pnpm verify` checks the map's progress display with the fresh visitor and
+the pause-before-the-card passes, and once more with reduced motion:
+
+| Behavior | Interaction | Expected outcome | Source |
+| --- | --- | --- | --- |
+| Each world counts its levels | Open the map as a new player, then after three wins and a real reload | `0 / 5`, `0 / 5`, `0 / 3`, ... then `3 / 5` for World 1; bonus levels are not counted | `renderMap` in `src/app.js` |
+| The map says what is left | The same | Nothing for a new player; `3 / 33 levels · 30 to go` after three wins; no count once all are done | `renderMap` |
+| The bar shows real progress | After the reload | The fill is the bar's full height and ends at 3/33 of its width; nothing animates on load | `.progress .bar` in `src/style.css` |
+| A new level grows the bar | Win 1-1 and leave for the map at once | The fill's transform transition starts under 100 ms after the press, lasts 300 to 700 ms, and stops at 1/33 | `renderMap`; `go` routes once per in-app navigation so the second `hashchange` render cannot cancel it |
+| Reduced motion | The same, with `reduce` | The fill shows 1/33 at once with no transition | the `prefers-reduced-motion` rule |
+
 `scripts/browser.mjs` launches the system Chrome and refuses anything older
 than the minimum in `scripts/browser-policy.json`; it never falls back to
 Playwright's bundled Chromium. Raise that minimum, never lower it.
