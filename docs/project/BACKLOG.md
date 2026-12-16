@@ -44,11 +44,22 @@ current change.
 
 - **What:** extend the verifier's real-click playthrough, which runs at
   1280x720, to a phone and a tablet viewport, with touch input.
-- **Why or evidence (2026-12-15):** at 390x780 and 820x1100 the verifier checks
-  only that nothing is drawn off the stage, not that every control can be hit.
-  Rows of fifteen tiles (1-3) are small on a narrow phone.
-- **Next:** run the existing click loop at 390x780 and list the controls it
-  cannot hit or that fall below a reasonable touch-target size.
+- **Why or evidence (2026-12-16):** at 390x780 and 820x1100 the verifier checks
+  only that nothing is drawn off the stage, not that every stage piece can be
+  hit. Measured from fresh puzzles after two hinted moves at 390x780, 29 of 34
+  levels draw some tappable piece under 44 px on its short side: cable price
+  tags on 8-5 are 18 px, the variable labels on 4-2 and 4-3 21 px, bars on 2-5
+  23 px, and boxes on 1-1 and 1-3 38 px. Only 4-1, 5-1, 5-2, 9-1 and 9-3 clear
+  44 px. At 1280x720 only the 2-1 swap buttons (43 px), the 4-2 and 4-3
+  variable labels (29 px) and the 8-5 price tags (26 px) fall short. The shell's
+  own controls and the 1-4 marker are held to 44 px by `pnpm verify` since
+  2026-12-16.
+- **Next:** in portrait, size `D.flow` rows by screen pixels rather than stage
+  units, and give small pieces invisible hit padding capped at half the gap to
+  their neighbours, so a padded target never takes a tap meant for the next
+  piece. Then run the click loop at 390x780 with touch.
+- **Decision needed:** whether pieces may grow and wrap onto more rows on a
+  phone, which changes how those levels look there.
 
 #### Audit hints from off-path states
 
@@ -68,6 +79,54 @@ current change.
 - **Why or evidence (2026-12-15):** only Chrome has run it. Moving lines animate
   through the CSS `d` property; in a browser without it they jump while the
   tiles slide (hypothesis for current Firefox and Safari, unmeasured).
+
+### Interface feel
+
+Candidates from a UI-motion audit on 2026-12-16 that change how a level looks
+or behaves under the finger, so they wait for a decision rather than landing
+as polish.
+
+#### Rubber-band the 1-4 marker past the ends of the range
+
+- **What:** let the marker travel a little past either end of the track with
+  growing resistance, and spring back on release, instead of stopping dead.
+- **Why or evidence:** the drag clamps at the range ends (`setFromX` in
+  `src/views/search.js`), which reads as the control sticking. The snap to the
+  centre notch already gives the drag some feel; resistance would match it.
+- **Decision needed:** whether the one drag control in the game should gain
+  this motion.
+
+#### Reveal opened boxes with a mask
+
+- **What:** when a locker or box opens, wipe its value in (a `clip-path` inset
+  from the top) instead of swapping the text in one frame.
+- **Why or evidence:** opening a box is the core move of World 1, and its
+  feedback is a colour change and a sound. Hypothesis, unmeasured: a reveal
+  would make each peek feel like opening something.
+
+#### Open the lesson card from the level it belongs to
+
+- **What:** grow the intro card from the tapped map chip, or from the level
+  title on the play bar when reopened, instead of rising from below.
+- **Why or evidence:** the card is about the chip just tapped; a shared-element
+  transition says so. Needs a FLIP measurement in `openModal`.
+
+#### Dim the rest of the stage while a hint shows
+
+- **What:** fade pieces the hint does not point at while a hint is on screen.
+- **Why or evidence:** the hinted piece glows, but on busy levels (8-5, 2-5) it
+  competes with everything else. Several levels already use dimming to mean
+  "ruled out" (binary search), so the two meanings would need to stay distinct.
+- **Decision needed:** whether hint dimming can share the stage's existing
+  `dim` vocabulary.
+
+#### The 8-2 stack overlaps its Backtrack button on a phone
+
+- **What:** at the end of the 8-2 demo at 390x780 the last stack tile is
+  drawn over the Backtrack button.
+- **Why or evidence (2026-12-16):** seen in a `tools/shoot.mjs` capture of
+  `8-2:d` at `W=390 H=780`. The layout check does not catch it because both
+  pieces stay inside the stage.
 
 ### Save format
 
