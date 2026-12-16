@@ -164,7 +164,7 @@ undo, demo, probe, saved state) so tools drive the same paths as a click.
 | --- | --- | --- |
 | `pnpm check` | The comment ratchet, then `pnpm test`. The repository's gate; CI runs it on every PR and push to `main`. | Node 24, pnpm, `python3` |
 | `pnpm test` | `node --test tests/*.test.js`: the curriculum is well formed; every level is won for three stars by its hint policy on 40 seeds; random play never throws, ends, and leaves state that round-trips through JSON; exhaustive adversary and par proofs; lesson-card listings run under `python3`; `tests/rules.test.js` asserts every puzzle type's win and illegal-move rules against independent reference checks. | Node 24, `python3` |
-| `pnpm verify` | `verify.mjs` in headless Chrome from `file://`: a fresh visitor's first levels with real clicks (strikes, losing, the demo, progress across a reload, locking); Map, R, Z and H pressed in the pause before the result card, without `?test`; pointer drag, keyboard play and undo on selected levels; every level won with real mouse clicks on the page's own controls; nothing drawn off the stage at 1280x720, 390x780 and 820x1100, in the stylesheet's fonts and again with `--round` replaced by a wide stack (DejaVu Sans, else Verdana); no network requests and no page errors. Screenshots go to `output/playwright/`. | Google Chrome at or above `scripts/browser-policy.json`, or `CHROMIUM_PATH` |
+| `pnpm verify` | `verify.mjs` in headless Chrome from `file://`: a fresh visitor's first levels with real clicks (strikes, losing, the demo, progress across a reload, locking); Map, R, Z and H pressed in the pause before the result card, without `?test`; pointer drag, keyboard play and undo on selected levels; tap feedback without `?test`, with and without reduced motion (see below); every level won with real mouse clicks on the page's own controls; nothing drawn off the stage at 1280x720, 390x780 and 820x1100, in the stylesheet's fonts and again with `--round` replaced by a wide stack (DejaVu Sans, else Verdana); no network requests and no page errors. Screenshots go to `output/playwright/`. | Google Chrome at or above `scripts/browser-policy.json`, or `CHROMIUM_PATH` |
 | `python3 scripts/check_comments.py` | The comment ratchet against `.comment-baseline.json`. | `python3` |
 | `node tools/shoot.mjs out_dir "1-3:hh" map` | Development screenshots of chosen levels and screens (script letters are listed at the top of the file). `FONT` replaces the `--round` stack and `FONT_FILE` draws all text from a font file, to see the layout in a fallback font the machine lacks. Not a check. | Chrome, as for verify |
 | `node tools/clip.mjs` | Re-records `preview/clip.mp4`. Not a check. | Chrome, ffmpeg with libx264 |
@@ -177,3 +177,21 @@ play at phone and tablet size, other browsers, sound, and play at human speed.
 `scripts/browser.mjs` launches the system Chrome and refuses anything older
 than the minimum in `scripts/browser-policy.json`; it never falls back to
 Playwright's bundled Chromium. Raise that minimum, never lower it.
+
+### Feedback and motion checks
+
+`pnpm verify` checks these on level 1-1 in a fresh context without `?test`,
+once with `prefers-reduced-motion: no-preference` and once with `reduce`. A
+capture-phase listener records the press, and each check reads the page's own
+running animations, so a missing animation or a late one fails.
+
+| Behavior | Interaction | Expected outcome | Source |
+| --- | --- | --- | --- |
+| Accepted move confirms | Click, or Enter on, a box the level asks for | The box opens and its face runs `confirm` (scale .94 then 1.05, 300 ms) starting under 100 ms after the press | `confirmTap` in `src/app.js`, `.face.ok` in `src/style.css` |
+| Refused move does not confirm | Click a wrong box | A strike; the stage runs `shake` under 100 ms after the press, and the box does not pulse | `dispatch` in `src/app.js` |
+| Sound toggle crossfades | Click the sound button | `aria-pressed` and the saved option flip; both icons stay and cross-fade opacity, blur and scale in 150 to 250 ms; only the new state's icon ends visible | `render` in `src/app.js`, `#sound` in `src/style.css` |
+| Reduced motion | The same, with `reduce` | The same state changes with no pulse, shake or icon transition | the `prefers-reduced-motion` rule in `src/style.css` |
+
+The run prints the measured delays (`feedback: ...`). Test mode turns all of
+this off, like other animation, so these checks cannot move into the `?test`
+pass.

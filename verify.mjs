@@ -2,10 +2,10 @@
 //   node verify.mjs            (after pnpm install --frozen-lockfile at the repository root, with current Google Chrome)
 // CHROMIUM_PATH=/path/to/chrome uses another Chromium build, subject to the version guard.
 // Covers: loading with no network and no errors; the map and locking; every level
-// played to its lesson card with real clicks on the page's own controls; pointer
-// drag and keyboard play; hints, undo, losing, the demo player; saved progress
-// across a reload and input before the result card opens; and layout bounds for
-// every level at desktop, phone and tablet size, also with a wide font for --round.
+// played to its lesson card with real clicks; pointer drag and keyboard play; hints,
+// undo, losing, the demo player; saved progress across a reload and input before the
+// result card opens; tap feedback timing, with and without reduced motion; and layout
+// bounds at desktop, phone and tablet size, also with a wide font for --round.
 import assert from 'node:assert/strict';
 import { mkdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -154,6 +154,73 @@ try {
   assert.equal(await q.locator('#modal .bigstars > .on').count(), 3, 'H after the win is not counted as a hint');
   assert.equal((await saved())['8-5'], 3);
   await ctx3.close();
+
+  for (const reduce of [false, true]) {
+    const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+    const f = await ctx4.newPage();
+    watch(f);
+    await f.goto(url);
+    await f.waitForFunction(() => window.BB && BB.app);
+    await f.evaluate(() => { window.pressedAt = 0; for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, (e) => { window.pressedAt = e.timeStamp; }, true); });
+    const motions = (el, names) => el.evaluate(async (el, names) => {
+      await new Promise(requestAnimationFrame);
+      const found = {};
+      for (const name of names) {
+        const a = el.getAnimations({ subtree: true }).find((x) => (x.animationName || x.transitionProperty) === name);
+        if (a) { await a.ready; found[name] = { lag: Math.round(a.startTime - window.pressedAt), ms: a.effect.getComputedTiming().duration }; } else found[name] = null;
+      }
+      return found;
+    }, names);
+    const motion = async (el, name) => (await motions(el, [name]))[name];
+    const where = reduce ? 'with reduced motion' : 'at full speed';
+    await f.getByRole('button', { name: 'Start' }).click();
+    await f.getByRole('button', { name: 'Play' }).click();
+
+    s = await state(f);
+    const wrong = await f.locator(`#stage [aria-label="Box ${(s.target + 1) % 8}, closed"]`).elementHandle();
+    await wrong.click();
+    assert.equal(await motion(wrong, 'confirm'), null, `${where}: a refused tap does not pulse`);
+    const shake = await motion(await f.locator('#stagewrap').elementHandle(), 'shake');
+    if (reduce) assert.equal(shake, null, `${where}: a strike does not shake the stage`);
+    else assert.ok(shake && shake.lag < 100, `${where}: a strike shakes the stage within 100 ms (${shake && shake.lag} ms)`);
+
+    const right = await f.locator(`#stage [aria-label="Box ${(await state(f)).target}, closed"]`).elementHandle();
+    await right.click();
+    const pulse = await motion(right, 'confirm');
+    assert.equal((await state(f)).ops, 1, `${where}: the accepted tap opened the box`);
+    if (reduce) assert.equal(pulse, null, `${where}: an accepted tap does not pulse`);
+    else {
+      assert.ok(pulse, `${where}: an accepted tap pulses the tile`);
+      assert.ok(pulse.lag < 100, `${where}: the pulse starts within 100 ms of the press (${pulse.lag} ms)`);
+      assert.ok(pulse.ms >= 200 && pulse.ms <= 400, `${where}: the pulse is short (${pulse.ms} ms)`);
+    }
+    const keyed = await f.locator(`#stage [aria-label="Box ${(await state(f)).target}, closed"]`).elementHandle();
+    await keyed.focus();
+    await f.keyboard.press('Enter');
+    const keyPulse = await motion(keyed, 'confirm');
+    assert.equal((await state(f)).ops, 2, `${where}: Enter on a box opens it`);
+    if (reduce) assert.equal(keyPulse, null, `${where}: Enter does not pulse`);
+    else assert.ok(keyPulse && keyPulse.lag < 100, `${where}: Enter pulses the box within 100 ms (${JSON.stringify(keyPulse)})`);
+    if (!reduce) console.log(`feedback: strike shake +${shake.lag} ms, tap pulse +${pulse.lag} ms (${pulse.ms} ms long), Enter pulse +${keyPulse.lag} ms after the press`);
+
+    const sound = f.locator('#sound');
+    const on = await f.evaluate(() => BB.app.api.save().opts.sound);
+    assert.equal(await sound.getAttribute('aria-pressed'), String(on), `${where}: the sound button reports its state`);
+    await sound.click();
+    assert.equal(await f.evaluate(() => BB.app.api.save().opts.sound), !on);
+    assert.equal(await sound.getAttribute('aria-pressed'), String(!on), `${where}: the sound button reports the new state`);
+    const icons = await sound.locator('svg.ico').elementHandles();
+    assert.equal(icons.length, 2, `${where}: both sound icons stay in place to crossfade`);
+    const fades = await motions(icons[0], ['opacity', 'filter', 'transform']);
+    for (const [prop, fade] of Object.entries(fades)) {
+      if (reduce) assert.equal(fade, null, `${where}: the icons swap without a ${prop} transition`);
+      else assert.ok(fade && fade.lag < 100 && fade.ms >= 150 && fade.ms <= 250, `${where}: the icons crossfade ${prop} in 150 to 250 ms (${JSON.stringify(fade)})`);
+    }
+    await f.waitForTimeout(300);
+    const shown = await sound.evaluate((b) => [...b.querySelectorAll('svg.ico')].filter((i) => getComputedStyle(i).opacity === '1').map((i) => i.getAttribute('class')));
+    assert.deepEqual(shown, [on ? 'ico mute' : 'ico loud'], `${where}: only the icon for the new state shows`);
+    await ctx4.close();
+  }
 
   // ── Everything else, with test mode on: no animation delays, all unlocked ─
   const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 720 } });

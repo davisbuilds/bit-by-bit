@@ -48,6 +48,11 @@ h1, h2, h3, p { margin: 0; }
 .btn.small { min-height: 38px; padding: 4px 14px; font-size: .9em; }
 .btn:disabled { opacity: .38; cursor: default; box-shadow: none; }
 .btn.pulse { animation: pulse .5s 3; }
+#sound { position: relative; }
+#sound .ico { transition: opacity .22s cubic-bezier(.2, .8, .2, 1), transform .22s cubic-bezier(.2, .8, .2, 1), filter .22s cubic-bezier(.2, .8, .2, 1); }
+#sound .mute { position: absolute; }
+#sound .mute, #sound.off .loud { opacity: 0; transform: scale(.25); filter: blur(4px); }
+#sound.off .mute { opacity: 1; transform: none; filter: none; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
 
 /* ── Map ─────────────────────────────────────────────────────────────── */
@@ -155,6 +160,7 @@ pre.code i { font-style: normal; color: #7fd8ce; font-weight: 700; } pre.code u 
 @media (hover: hover) { .tile.tap:hover .face { transform: translate(-1px, -2px); } }
 .tile.tap:active .face { transform: translate(2px, 3px); }
 .tile[data-new] .face { animation: popin .3s cubic-bezier(.3, 1.6, .5, 1); }
+.tile .face.ok { animation: confirm .3s cubic-bezier(.2, .8, .2, 1); }
 [data-gone] { opacity: 0; transition: opacity .28s; pointer-events: none; }
 .tile.hid { --tf: var(--paper2); } .tile.hid .tx { fill: var(--ink2); }
 .tile.sel { --tf: var(--mustard); } .tile.sel .tx, .tile.acc .tx, .tile.k1 .tx, .tile.k2 .tx, .tile.k3 .tx, .tile.k4 .tx, .tile.k5 .tx, .tile.k6 .tx, .tile.k0 .tx, .tile.btn.go .tx { fill: #1c2436; }
@@ -212,6 +218,7 @@ pre.code i { font-style: normal; color: #7fd8ce; font-weight: 700; } pre.code u 
 @keyframes popin { from { transform: scale(.4); opacity: 0; } }
 @keyframes rise { from { transform: translateY(26px) scale(.96); opacity: 0; } }
 @keyframes pulse { 50% { transform: scale(1.08); } }
+@keyframes confirm { 35% { transform: scale(.94); } 70% { transform: scale(1.05); } }
 @keyframes glow { to { stroke-width: 7.5; } }
 @keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 @keyframes hop { 40% { transform: translateY(-9px) rotate(-6deg); } }
