@@ -46,9 +46,10 @@
   // ── Screens ────────────────────────────────────────────────────────────
   const show = (name) => { for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== name; closeModal(); window.scrollTo(0, 0); };
 
+  let shownDone = null;
   const renderMap = () => {
     const up = nextUp(), got = totalStars(), max = BB.levels.length * 3;
-    const done = main.filter((l) => save.stars[l.id]).length;
+    const done = main.filter((l) => save.stars[l.id]).length, left = main.length - done;
     $('#map').innerHTML = `
       <header class="hero">
         <div class="logo" aria-label="Bit by Bit">${'BIT BY BIT'.split('').map((c, i) => (c === ' ' ? '<i></i>' : `<b style="--i:${i}">${c}</b>`)).join('')}</div>
@@ -59,17 +60,20 @@
           <button class="btn" data-book>${icon('book')}<span>Notebook</span></button>
           <button class="btn" data-settings aria-label="Settings">${icon('gear')}</button>
         </div>
-        <div class="progress" role="img" aria-label="${done} of ${main.length} levels, ${got} of ${max} stars"><div class="bar"><i style="width:${(100 * done / main.length).toFixed(1)}%"></i></div><span>${done} / ${main.length} levels</span><span>${star(true)} ${got} / ${max}</span></div>
+        <div class="progress" role="img" aria-label="${done} of ${main.length} levels${done && left ? `, ${left} to go` : ''}, ${got} of ${max} stars"><div class="bar"><i style="--f:${(done / main.length).toFixed(4)}"></i></div><span>${done} / ${main.length} levels${done && left ? ` · ${left} to go` : ''}</span><span>${star(true)} ${got} / ${max}</span></div>
       </header>
       <div class="worlds">${BB.worlds.map((w) => {
-        const lvls = BB.levels.filter((l) => l.world === w.n);
-        return `<section class="world c-${w.color}"><div class="wtab"><b>${w.n}</b></div><div class="wbody"><h2>${esc(w.name)}</h2><p>${esc(w.sub)}</p>
+        const lvls = BB.levels.filter((l) => l.world === w.n), core = lvls.filter((l) => !l.bonus), wdone = core.filter((l) => save.stars[l.id]).length;
+        return `<section class="world c-${w.color}"><div class="wtab"><b>${w.n}</b></div><div class="wbody"><div class="whead"><h2>${esc(w.name)}</h2><span class="wdone${wdone === core.length ? ' all' : ''}" aria-label="${wdone} of ${core.length} levels done">${wdone} / ${core.length}</span></div><p>${esc(w.sub)}</p>
           <div class="chips">${lvls.map((l) => {
             const open = unlocked(l), st = save.stars[l.id] || 0;
             return `<button class="chip${open ? '' : ' locked'}${st ? ' done' : ''}${up && up.id === l.id ? ' next' : ''}${l.bonus ? ' bonus' : ''}" ${open ? `data-go="${l.id}"` : 'disabled'} aria-label="${label(l)} ${esc(l.title)}${open ? `, ${st} of 3 stars` : ', locked'}"><span class="num">${open ? label(l) : icon('lock')}</span><span class="nm">${esc(l.title)}</span>${stars(st)}</button>`;
           }).join('')}</div></div></section>`;
       }).join('')}</div>
       <footer class="foot">Progress is kept in this browser only. Nothing is sent anywhere.</footer>`;
+    const fill = $('#map .progress .bar i'), was = shownDone;
+    shownDone = done;
+    if (was != null && done > was && !TEST && !$('#map').hidden) { fill.style.setProperty('--f', (was / main.length).toFixed(4)); void fill.getBoundingClientRect(); fill.style.setProperty('--f', (done / main.length).toFixed(4)); }
   };
 
   const renderBook = () => {
@@ -321,9 +325,10 @@
     }
     stopDemo(true); clearTimeout(G.timer);
     G.lv = null; G.s = null;
-    if (hsh === 'book') { renderBook(); show('book'); } else { renderMap(); show('map'); }
+    if (hsh === 'book') { renderBook(); show('book'); } else { show('map'); renderMap(); }
   };
-  const go = (hsh) => { try { if (location.hash !== hsh && (hsh || location.hash)) location.hash = hsh; } catch (e) { /* a frame may refuse; the page still navigates */ } route(hsh); };
+  let routed = null;
+  const go = (hsh) => { try { if (location.hash !== hsh && (hsh || location.hash)) location.hash = hsh; } catch (e) { /* a frame may refuse; the page still navigates */ } routed = location.hash; route(hsh); };
 
   document.addEventListener('click', () => { acted = null; }, true);
   document.addEventListener('click', (e) => {
@@ -370,7 +375,7 @@
       else if (key === 'r') { begin(G.seed); G.say = { who: 'bit', text: G.lv.goal }; render(); }
     }
   });
-  window.addEventListener('hashchange', () => route());
+  window.addEventListener('hashchange', () => { const mine = location.hash === routed; routed = null; if (!mine) route(); });
   let rz = 0;
   window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(render); });
 

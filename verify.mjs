@@ -27,6 +27,20 @@ const state = (page) => page.evaluate(() => BB.app.api.state());
 const hint = (page) => page.evaluate(() => BB.app.api.hint());
 const tap = (page, label, exact = true) => page.locator(exact ? `#stage [aria-label="${label}"]` : `#stage [aria-label^="${label}"]`).first().click();
 const modalText = (page) => page.locator('#modal .card').innerText();
+const filled = (page) => page.locator('.progress .bar').evaluate((bar) => {
+  const b = bar.getBoundingClientRect(), f = bar.firstElementChild.getBoundingClientRect(), inner = b.width - bar.clientLeft * 2;
+  if (f.height < bar.clientHeight - 1) return `fill is ${f.height} px tall in a ${bar.clientHeight} px bar`;
+  return Math.round(1000 * Math.max(0, f.right - b.left - bar.clientLeft) / inner) / 1000;
+});
+const growth = (page) => page.locator('.progress .bar i').evaluate(async (i) => {
+  await new Promise(requestAnimationFrame);
+  const a = i.getAnimations().find((x) => x.transitionProperty === 'transform');
+  if (!a) return null;
+  await a.ready;
+  const lag = Math.round(a.startTime - window.pressedAt), ms = a.effect.getComputedTiming().duration;
+  await a.finished;
+  return { lag, ms };
+});
 
 try {
   // ── A fresh visitor, playing with the mouse ───────────────────────────
@@ -37,6 +51,8 @@ try {
   await page.waitForFunction(() => window.BB && BB.app);
   assert.equal(await page.locator('.chip').count(), 34);
   assert.equal(await page.locator('.chip:not(.locked)').count(), 1, 'only the first level is open to a new player');
+  assert.doesNotMatch(await page.locator('.progress').innerText(), /to go/, 'a new player is not told how far there is to go');
+  assert.deepEqual(await page.locator('.world .wdone').allInnerTexts(), ['0 / 5', '0 / 5', '0 / 3', '0 / 3', '0 / 3', '0 / 4', '0 / 2', '0 / 5', '0 / 3'], 'each world counts its levels');
   await shot(page, '01-map');
   await page.getByRole('button', { name: 'Start' }).click();
   assert.match(await modalText(page), /Zero Is First[\s\S]*array[\s\S]*Goal/i);
@@ -88,15 +104,34 @@ try {
   assert.deepEqual(await page.evaluate(() => BB.app.api.save().stars), { '1-1': 2, '1-2': 3, '1-3': 2 });
 
   // Progress survives a reload, and the map unlocks exactly one more level.
-  await page.goto(url);
+  await page.evaluate(() => { window.unloaded = true; location.hash = ''; });
+  await page.reload();
   await page.waitForFunction(() => window.BB && BB.app);
+  assert.equal(await page.evaluate(() => window.unloaded), undefined, 'the page really reloaded');
   assert.equal(await page.locator('.chip:not(.locked)').count(), 4);
   assert.match(await page.locator('.btn.primary').first().innerText(), /Continue: One in a Million/);
+  assert.match(await page.locator('.progress').innerText(), /3 \/ 33 levels · 30 to go/, 'the map says how many levels are left');
+  assert.equal(await page.locator('.world .wdone').first().innerText(), '3 / 5', 'World 1 shows three of five done');
+  assert.equal(await page.locator('.progress .bar i').evaluate((i) => i.getAnimations().length), 0, 'a reload does not replay progress already shown');
+  assert.equal(await filled(page), Math.round(1000 * 3 / 33) / 1000, 'the bar fills three thirty-thirds');
   await page.locator('[data-book]').click();
   assert.equal(await page.locator('#book details.card').count(), 3);
   assert.equal(await page.locator('#book .card.unknown').count(), 31);
   await shot(page, '05-notebook');
   await context.close();
+
+  const still = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  const r = await still.newPage();
+  watch(r);
+  await r.goto(url);
+  await r.waitForFunction(() => window.BB && BB.app);
+  await r.getByRole('button', { name: 'Start' }).click();
+  await r.getByRole('button', { name: 'Play' }).click();
+  for (let i = 0; i < 4; i++) await tap(r, `Box ${(await state(r)).target}, closed`);
+  await r.locator('#play [data-home]').click();
+  assert.equal(await r.locator('.progress .bar i').evaluate((i) => i.getAnimations().length), 0, 'with reduced motion the bar does not animate');
+  assert.equal(await filled(r), Math.round(1000 / 33) / 1000, 'with reduced motion the bar shows the new level at once');
+  await still.close();
 
   const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const q = await ctx3.newPage();
@@ -110,7 +145,11 @@ try {
   await q.getByRole('button', { name: 'Play' }).click();
   for (let i = 0; i < 4; i++) await tap(q, `Box ${(await state(q)).target}, closed`);
   await cardPending('Map');
+  await q.evaluate(() => document.addEventListener('pointerdown', (e) => { window.pressedAt = e.timeStamp; }, true));
   await q.locator('#play [data-home]').click();
+  const grew = await growth(q);
+  assert.ok(grew && grew.lag < 100 && grew.ms >= 300 && grew.ms <= 700, `back on the map, the bar grows to the new level at once (${JSON.stringify(grew)})`);
+  assert.equal(await filled(q), Math.round(1000 / 33) / 1000, 'and stops at one thirty-third');
   assert.deepEqual(await saved(), { '1-1': 3 }, 'leaving for the map at once keeps the win');
   assert.equal(await q.locator('.chip:not(.locked)').count(), 2, 'and unlocks the next level');
 

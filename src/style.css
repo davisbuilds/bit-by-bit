@@ -68,14 +68,17 @@ h1, h2, h3, p { margin: 0; }
 .cast { display: flex; align-items: center; gap: 14px; max-width: 720px; text-align: left; }
 .cast p { color: var(--ink2); font-size: 16px; text-wrap: pretty; }
 .progress { display: flex; gap: 14px; align-items: center; font-weight: 800; font-size: 15px; color: var(--ink2); flex-wrap: wrap; justify-content: center; }
-.progress .bar { width: min(280px, 60vw); height: 14px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--face); overflow: hidden; }
-.progress .bar i { display: block; height: 100%; background: var(--leaf); border-right: 2.5px solid var(--ink); min-width: 0; }
+.progress .bar { display: block; width: min(280px, 60vw); height: 14px; padding: 0; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--face); overflow: hidden; }
+.progress .bar i { display: block; height: 100%; background: var(--leaf); border-right: 2.5px solid var(--ink); transform: translateX(calc((var(--f) - 1) * 100%)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
 .worlds { display: grid; gap: 18px; }
 .world { display: flex; border: 2.5px solid var(--ink); border-radius: 20px; background: var(--face); box-shadow: 4px 6px 0 var(--shade); overflow: hidden; }
 .wtab { flex: none; width: 58px; background: var(--accent); border-right: 2.5px solid var(--ink); display: grid; place-items: start center; padding-top: 14px; }
 .wtab b { font-size: 30px; font-weight: 900; color: #1c2436; }
 .wbody { padding: 14px 16px 16px; min-width: 0; flex: 1; }
 .wbody h2 { font-size: 22px; line-height: 1.2; }
+.whead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.wdone { flex: none; font-weight: 800; font-size: 15px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.wdone.all { color: var(--ink); }
 .wbody > p { color: var(--ink2); font-size: 15px; margin-bottom: 12px; }
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .chip { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 0 10px; align-items: center; text-align: left; padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper); cursor: pointer; transition: transform .08s, box-shadow .08s; box-shadow: 2px 3px 0 var(--shade); min-height: 60px; }
