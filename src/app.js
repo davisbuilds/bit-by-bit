@@ -140,7 +140,9 @@
     $('#undo').hidden = !canUndo();
     $('#hint').disabled = !!G.demo || G.ending || s.status !== 'play';
     $('#again').disabled = !!G.demo || G.ending;
-    $('#sound').innerHTML = icon(save.opts.sound ? 'sound' : 'mute');
+    const snd = $('#sound');
+    if (!snd.firstChild) snd.innerHTML = icon('sound').replace('class="ico"', 'class="ico loud"') + icon('mute').replace('class="ico"', 'class="ico mute"');
+    snd.classList.toggle('off', !save.opts.sound); snd.setAttribute('aria-pressed', String(!!save.opts.sound));
     $('#codepane').hidden = !G.demo;
     if (G.demo) {
       $('#codepane').innerHTML = `<h3>${esc(lv.win.name)} <span>${esc(lv.win.big)}</span></h3>${BB.code(lv.win.code, G.demo.line)}`;
@@ -160,11 +162,21 @@
     render();
   };
 
+  let acted = null;
+  const confirmTap = (el) => {
+    const r = acted, face = el && el.closest && el.closest('#stage .tile') && el.closest('#stage .tile').querySelector('.face');
+    acted = null;
+    if (!face || !r || !r.ok || TEST) return;
+    face.classList.remove('ok'); void face.getBoundingClientRect(); face.classList.add('ok');
+  };
+  document.addEventListener('animationend', (e) => { if (e.animationName === 'confirm') e.target.classList.remove('ok'); });
+
   const dispatch = (a) => {
     const s = G.s;
     if (!s || G.busy || s.status !== 'play') return { ok: false, ev: [] };
     const snap = canUndo() ? JSON.stringify(s) : null;
     const r = BB.act(s, a);
+    acted = r;
     if (r.ok && snap) G.hist.push(snap);
     G.hint = null; G.ui.sel = null;
     for (const ev of r.ev) BB.sfx.play(ev);
@@ -307,7 +319,9 @@
   };
   const go = (hsh) => { try { if (location.hash !== hsh && (hsh || location.hash)) location.hash = hsh; } catch (e) { /* a frame may refuse; the page still navigates */ } route(hsh); };
 
+  document.addEventListener('click', () => { acted = null; }, true);
   document.addEventListener('click', (e) => {
+    confirmTap(e.target);
     const t = e.target.closest('button, [data-go]');
     if (!t) { if (e.target.id === 'modal' && !modalKeep) closeModal(); return; }
     const d = t.dataset;
@@ -341,7 +355,7 @@
   });
   document.addEventListener('keydown', (e) => {
     const el = e.target;
-    if ((e.key === 'Enter' || e.key === ' ') && el.closest && el.closest('#stage') && el.onclick) { e.preventDefault(); el.onclick(e); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && el.closest && el.closest('#stage') && el.onclick) { e.preventDefault(); acted = null; el.onclick(e); confirmTap(el); return; }
     if (e.key === 'Escape' && !$('#modal').hidden && !modalKeep) closeModal();
     if (!$('#play').hidden && $('#modal').hidden && !G.demo && !G.ending && !e.metaKey && !e.ctrlKey && el.tagName !== 'INPUT') {
       if (e.key === 'z' || e.key === 'u') undo();
